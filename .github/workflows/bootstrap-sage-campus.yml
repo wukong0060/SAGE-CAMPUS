@@ -54,6 +54,114 @@ jobs:
           # Capacitor 8 removed this obsolete configuration option.
           sed -i '/bundledWebRuntime: false,/d' capacitor.config.ts
           ! grep -q 'bundledWebRuntime' capacitor.config.ts
+          python3 - <<'PY'
+          from pathlib import Path
+          
+          path = Path("src/components/CampusApp.tsx")
+          source = path.read_text()
+          
+          source = source.replace(
+              "  const [hydrated, setHydrated] = useState(false);\n",
+              "",
+              1,
+          )
+          
+          old_effects = """  useEffect(() => {
+              const saved = loadRecoveryItems();
+              setRecovery(saved.items);
+              setStorageStatus(saved.status);
+              setStorageMessage(saved.message ?? null);
+              setPreservedData(saved.rawData ?? null);
+              setHydrated(true);
+              if ("serviceWorker" in navigator) {
+                navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+              }
+            }, []);
+          
+            useEffect(() => {
+              if (!hydrated || storageStatus === "loading" || storageStatus === "recovery_needed") return;
+              const result = saveRecoveryItems(recovery);
+              if (!result.ok) {
+                setStorageStatus("unavailable");
+                setStorageMessage(result.message ?? "Recovery data could not be saved.");
+              } else {
+                setStorageMessage(null);
+              }
+            }, [recovery, hydrated, storageStatus]);
+          """
+          new_effects = """  useEffect(() => {
+              // Defer browser storage hydration until after the first paint so the server
+              // render and the initial client render remain identical.
+              const hydrationTimer = window.setTimeout(() => {
+                const saved = loadRecoveryItems();
+                setRecovery(saved.items);
+                setStorageStatus(saved.status);
+                setStorageMessage(saved.message ?? null);
+                setPreservedData(saved.rawData ?? null);
+              }, 0);
+          
+              if ("serviceWorker" in navigator) {
+                navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+              }
+          
+              return () => window.clearTimeout(hydrationTimer);
+            }, []);
+          
+            function commitRecovery(nextItems: RecoveryItem[]) {
+              setRecovery(nextItems);
+              // Unsupported or unreadable data is preserved until the student explicitly
+              // backs it up and chooses to replace it with the starter board.
+              if (storageStatus === "loading" || storageStatus === "recovery_needed") return;
+          
+              const result = saveRecoveryItems(nextItems);
+              if (!result.ok) {
+                setStorageStatus("unavailable");
+                setStorageMessage(result.message ?? "Recovery data could not be saved.");
+              } else {
+                setStorageStatus("ready");
+                setStorageMessage(null);
+              }
+            }
+          """
+          if old_effects not in source:
+              raise SystemExit("Expected hydration/persistence effects were not found; refusing a fuzzy patch.")
+          source = source.replace(old_effects, new_effects, 1)
+          
+          old_cycle = """    setRecovery((current) => current.map((entry) => entry.id === item.id ? { ...entry, status: next } : entry));"""
+          new_cycle = """    commitRecovery(recovery.map((entry) => entry.id === item.id ? { ...entry, status: next } : entry));"""
+          if old_cycle not in source:
+              raise SystemExit("Expected recovery status handler was not found.")
+          source = source.replace(old_cycle, new_cycle, 1)
+          
+          old_add = """    setRecovery((current) => [{ id: crypto.randomUUID(), title, detail: "Add details and an owner when you are ready.", status: "open", priority: "normal", owner: "You" }, ...current]);"""
+          new_add = """    commitRecovery([{ id: crypto.randomUUID(), title, detail: "Add details and an owner when you are ready.", status: "open", priority: "normal", owner: "You" }, ...recovery]);"""
+          if old_add not in source:
+              raise SystemExit("Expected add-task handler was not found.")
+          source = source.replace(old_add, new_add, 1)
+          
+          old_reset = """    setRecovery(initialRecoveryItems);
+              setPreservedData(null);
+              setStorageStatus("ready");
+              setStorageMessage("A backup of the unsupported saved data was downloaded before the starter board replaced it.");"""
+          new_reset = """    const result = saveRecoveryItems(initialRecoveryItems);
+              setRecovery(initialRecoveryItems);
+              setPreservedData(null);
+              if (!result.ok) {
+                setStorageStatus("unavailable");
+                setStorageMessage(result.message ?? "The starter board could not be saved.");
+                return;
+              }
+              setStorageStatus("ready");
+              setStorageMessage("A backup of the unsupported saved data was downloaded before the starter board replaced it.");"""
+          if old_reset not in source:
+              raise SystemExit("Expected recovery reset handler was not found.")
+          source = source.replace(old_reset, new_reset, 1)
+          
+          if "setHydrated" in source:
+              raise SystemExit("Hydration state setter remains after patch.")
+          path.write_text(source)
+          
+          PY
 
       - name: Generate dependency lockfile
         run: npm install --no-audit --no-fund
