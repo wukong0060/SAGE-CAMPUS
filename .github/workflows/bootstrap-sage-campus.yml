@@ -1,0 +1,82 @@
+name: Bootstrap SAGE CAMPUS foundation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".bootstrap/foundation-*.b64"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sage-campus-bootstrap
+  cancel-in-progress: false
+
+jobs:
+  bootstrap:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Reconstruct and verify starter archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f .bootstrap/foundation-01.b64
+          test -f .bootstrap/foundation-08.b64
+          cat .bootstrap/foundation-*.b64 | base64 --decode > /tmp/sage-campus-foundation.tar.xz
+          echo "2065ba59aa574fcabdaa3785dcf8ef53a4e14c8bcfc68fc8239fdb64a254f4d8  /tmp/sage-campus-foundation.tar.xz" | sha256sum --check
+          tar -tJf /tmp/sage-campus-foundation.tar.xz | grep -q '^SAGE-CAMPUS/package.json$'
+          tar -tJf /tmp/sage-campus-foundation.tar.xz | grep -q '^SAGE-CAMPUS/.github/copilot-instructions.md$'
+
+      - name: Expand project into repository root
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/sage-campus-expand
+          tar -xJf /tmp/sage-campus-foundation.tar.xz -C /tmp/sage-campus-expand
+          test ! -e package.json
+          cp -a /tmp/sage-campus-expand/SAGE-CAMPUS/. .
+          test -f package.json
+          test -f .github/prompts/01-foundation-stabilization.prompt.md
+          test -f docs/PRODUCT-SPEC.md
+
+      - name: Generate dependency lockfile
+        run: npm install --no-audit --no-fund
+
+      - name: Verify deterministic clean install
+        run: npm ci --no-audit --no-fund
+
+      - name: Run Foundation Stabilization checks
+        run: |
+          npm run typecheck
+          npm run lint
+          npm run build
+          git diff --check
+
+      - name: Remove bootstrap-only files
+        shell: bash
+        run: |
+          rm -rf .bootstrap
+          rm -f .github/workflows/bootstrap-sage-campus.yml
+
+      - name: Commit completed foundation
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "feat: bootstrap SAGE CAMPUS foundation 0.1.1"
+          git push origin HEAD:main
