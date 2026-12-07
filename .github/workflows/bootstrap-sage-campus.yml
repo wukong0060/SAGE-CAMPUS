@@ -51,6 +51,9 @@ jobs:
           test -f package.json
           test -f .github/prompts/01-foundation-stabilization.prompt.md
           test -f docs/PRODUCT-SPEC.md
+          # Capacitor 8 removed this obsolete configuration option.
+          sed -i '/bundledWebRuntime: false,/d' capacitor.config.ts
+          ! grep -q 'bundledWebRuntime' capacitor.config.ts
 
       - name: Generate dependency lockfile
         run: npm install --no-audit --no-fund
