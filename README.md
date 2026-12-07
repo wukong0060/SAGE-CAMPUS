@@ -2,7 +2,7 @@
 
 **The Personal AI University** — a school-aware academic workspace for structured lectures, assessments, research, practical preparation and degree progress.
 
-> Foundation 0.1.0 is an early interactive frontend. AI providers, cloud authentication, official university integrations and authoritative academic records are not connected yet. Institution, programme and course records are intentionally left unconfigured in this public starter.
+> Foundation 0.1.0 is an early interactive frontend. AI providers, cloud authentication, official university integrations and authoritative academic records are not connected yet. Institution, programme and course records are intentionally left unconfigured in the public starter.
 
 ## Foundation features
 
@@ -15,9 +15,9 @@
 
 ## Stack
 
-- Next.js 16.5 / React 19.3.1 / TypeScript.
-- Capacitor 8.6.3 for Android packaging.
-- CSS design system (no UI framework dependency).
+- Next.js 16.5 / React 19.3.1 / TypeScript
+- Capacitor 8.6.3 for Android packaging
+- CSS design system (no UI framework dependency)
 - Supabase/PostgreSQL and server-side AI integration are planned, not yet connected.
 
 ## Requirements
@@ -44,6 +44,13 @@ npm run build
 ```
 
 The production build uses Next.js static export and writes the site to `out/` for web hosting and Capacitor packaging.
+
+## Create the dedicated GitHub repository
+
+1. Create a new **private** repository named `SAGE-CAMPUS` under your account. Leave it empty (do not add a README, license or `.gitignore`).
+2. Extract this archive on your Windows PC.
+3. Open PowerShell in the extracted `SAGE-CAMPUS` folder.
+4. Run `./PUSH-TO-GITHUB.ps1` and paste the new repository URL when prompted.
 
 ## Android setup
 

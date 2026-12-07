@@ -1,0 +1,11 @@
+node_modules/
+.next/
+out/
+android/.gradle/
+android/.idea/
+android/local.properties
+.env*
+!.env.example
+*.log
+.DS_Store
+*.tsbuildinfo
