@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - ".bootstrap/foundation-*.b64"
+      - ".github/workflows/bootstrap-sage-campus.yml"
 
 permissions:
   contents: write
