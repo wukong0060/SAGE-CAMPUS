@@ -168,6 +168,8 @@ jobs:
           set -euo pipefail
           rm -rf .bootstrap
           rm -f .github/workflows/bootstrap-sage-campus.yml
+          # The GitHub Actions token cannot create new workflow files in this repository.
+          rm -f .github/workflows/quality.yml
           git add -A
           git diff --cached --check
 
