@@ -45,13 +45,6 @@ npm run build
 
 The production build uses Next.js static export and writes the site to `out/` for web hosting and Capacitor packaging.
 
-## Create the dedicated GitHub repository
-
-1. Create a new **private** repository named `SAGE-CAMPUS` under your account. Leave it empty (do not add a README, license or `.gitignore`).
-2. Extract this archive on your Windows PC.
-3. Open PowerShell in the extracted `SAGE-CAMPUS` folder.
-4. Run `./PUSH-TO-GITHUB.ps1` and paste the new repository URL when prompted.
-
 ## Android setup
 
 After installing dependencies and the Android SDK:
